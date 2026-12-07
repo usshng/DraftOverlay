@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Equipos y coaches</title>
+<style>
+  body { margin: 0; padding: 18px 20px; font: 14px "Segoe UI", system-ui, sans-serif; background: #14161f; color: #fff; }
+  p { margin: 0 0 14px; color: #a7adbd; font-size: 13px; }
+  form { display: grid; grid-template-columns: auto 1fr; gap: 10px 12px; align-items: center; }
+  label { text-align: right; }
+  input { padding: 7px 9px; font: inherit; color: #fff; background: #0b0d14; border: 1px solid #333a4d; border-radius: 4px; }
+  input:focus { outline: none; border-color: #2f8cff; }
+  input.tag { text-transform: uppercase; }
+  input.tag::placeholder { text-transform: none; }
+  .buttons { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+  button { padding: 7px 16px; font: inherit; color: #fff; background: #2a2f40; border: 0; border-radius: 4px; cursor: pointer; }
+  button[type=submit] { background: #2f8cff; }
+  .label { text-align: right; }
+  .logo { display: flex; align-items: center; gap: 8px; }
+  .logo .prev { width: 36px; height: 36px; display: grid; place-items: center; background: #0b0d14; border: 1px solid #333a4d; border-radius: 4px; }
+  .logo img { max-width: 30px; max-height: 30px; }
+  .logo img:not([src]) { display: none; }
+  .logo button { padding: 6px 12px; }
+  .logo .clear:disabled { opacity: .4; cursor: default; }
+</style>
+</head>
+<body>
+<p data-s="hint">Deja un campo vacío para ocultarlo.</p>
+<form id="f">
+  <label for="blueName" data-s="blueTeam">Equipo azul</label><input id="blueName" class="tag" maxlength="3" placeholder="Máx. 3 letras (BLG)" data-ex="BLG">
+  <label for="blueCoach" data-s="blueCoach">Coach azul</label><input id="blueCoach" maxlength="40">
+  <label for="redName" data-s="redTeam">Equipo rojo</label><input id="redName" class="tag" maxlength="3" placeholder="Máx. 3 letras (T1)" data-ex="T1">
+  <label for="redCoach" data-s="redCoach">Coach rojo</label><input id="redCoach" maxlength="40">
+  <span class="label" data-s="blueLogo">Logo azul</span>
+  <div class="logo" data-side="blue"><span class="prev"><img alt=""></span><button type="button" class="pick" data-s="chooseLogo">Elegir…</button><button type="button" class="clear" data-s="removeLogo">Quitar</button></div>
+  <span class="label" data-s="redLogo">Logo rojo</span>
+  <div class="logo" data-side="red"><span class="prev"><img alt=""></span><button type="button" class="pick" data-s="chooseLogo">Elegir…</button><button type="button" class="clear" data-s="removeLogo">Quitar</button></div>
+  <div class="buttons">
+    <button type="button" id="cancel" data-s="cancel">Cancelar</button>
+    <button type="submit" data-s="save">Guardar</button>
+  </div>
+</form>
+<script>
+  // Textos en el idioma de Windows (los fija el proceso principal).
+  overlayHost.getStrings().then(t => {
+    if (t.lang) document.documentElement.lang = t.lang;
+    document.title = t.winTitle;
+    for (const el of document.querySelectorAll('[data-s]')) el.textContent = t[el.dataset.s];
+    for (const el of document.querySelectorAll('[data-ex]')) el.placeholder = `${t.tagHint} (${el.dataset.ex})`;
+  });
+  const keys = ['blueName', 'blueCoach', 'redName', 'redCoach'];
+  // Logos de equipo: ruta elegida por lado ('' = sin logo). Se guardan al pulsar Guardar.
+  const logos = { blue: '', red: '' };
+  const logoBox = side => document.querySelector(`.logo[data-side="${side}"]`);
+  function showLogo(side, url) {
+    const img = logoBox(side).querySelector('img');
+    if (url) img.src = url; else img.removeAttribute('src');
+    logoBox(side).querySelector('.clear').disabled = !logos[side];
+  }
+  for (const side of ['blue', 'red']) {
+    logoBox(side).querySelector('.pick').addEventListener('click', async () => {
+      const r = await overlayHost.pickTeamLogo();
+      if (r) { logos[side] = r.path; showLogo(side, r.url); }
+    });
+    logoBox(side).querySelector('.clear').addEventListener('click', () => { logos[side] = ''; showLogo(side, ''); });
+  }
+  overlayHost.getSettings().then(async s => {
+    for (const k of keys) document.getElementById(k).value = s[k] || '';
+    for (const side of ['blue', 'red']) {
+      logos[side] = s[side + 'Logo'] || '';
+      showLogo(side, logos[side] ? await overlayHost.logoUrl(logos[side]) : '');
+    }
+  });
+  document.getElementById('f').addEventListener('submit', e => {
+    e.preventDefault();
+    const out = { blueLogo: logos.blue, redLogo: logos.red };
+    for (const k of keys) out[k] = document.getElementById(k).value;
+    overlayHost.saveNames(out);
+  });
+  document.getElementById('cancel').addEventListener('click', () => overlayHost.closeNames());
+</script>
+</body>
+</html>

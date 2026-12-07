@@ -1,0 +1,4 @@
+# Finales de línea LF en el repositorio (el proyecto se edita en Mac y en Windows)
+* text=auto eol=lf
+*.png binary
+*.ttf binary

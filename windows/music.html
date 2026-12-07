@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Música</title>
+<style>
+  :root { --bg: #14161f; --panel: #1b1e2a; --line: #2a2f40; --muted: #a7adbd; --accent: #2f8cff; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; display: flex; flex-direction: column; font: 14px "Segoe UI", system-ui, sans-serif; background: var(--bg); color: #fff; user-select: none; }
+  button { font: inherit; color: #fff; background: #2a2f40; border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  button:hover { background: #343a4f; }
+  button:disabled { opacity: .4; cursor: default; }
+
+  /* Cabecera: encendido, volumen, siguiente y lo que suena */
+  header { padding: 14px 16px 12px; border-bottom: 1px solid var(--line); }
+  .controls { display: flex; align-items: center; gap: 12px; }
+  .switch { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; }
+  .switch input { display: none; }
+  .switch .track { width: 38px; height: 22px; border-radius: 11px; background: #3a4052; position: relative; transition: background .2s; }
+  .switch .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .switch input:checked + .track { background: var(--accent); }
+  .switch input:checked + .track::after { transform: translateX(16px); }
+  .vol { flex: 1; display: flex; align-items: center; gap: 8px; color: var(--muted); }
+  .vol input { flex: 1; accent-color: var(--accent); }
+  .now { margin-top: 10px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .now b { color: #fff; font-weight: 600; }
+
+  /* Modos */
+  .modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px 16px; }
+  .mode { min-width: 0; text-align: left; padding: 10px 12px; background: var(--panel); border: 2px solid transparent; border-radius: 8px; }
+  .mode:hover { background: #222637; }
+  .mode.on { border-color: var(--accent); background: #18243d; }
+  .mode .t { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+  .mode .i { font-size: 16px; width: 20px; text-align: center; }
+  .mode .s { margin-top: 3px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mode.on .s { color: #cfe0ff; }
+
+  /* Biblioteca */
+  .search { padding: 0 16px 10px; }
+  .search input { width: 100%; padding: 8px 10px; font: inherit; color: #fff; background: #0b0d14; border: 1px solid #333a4d; border-radius: 6px; user-select: text; }
+  .search input:focus { outline: none; border-color: var(--accent); }
+  main { flex: 1; overflow-y: auto; padding: 0 16px 12px; }
+  .group { margin-bottom: 8px; background: var(--panel); border-radius: 8px; overflow: hidden; border: 2px solid transparent; }
+  .group.on { border-color: var(--accent); }
+  .ghead { display: flex; align-items: center; gap: 8px; padding: 8px 10px; cursor: pointer; }
+  .ghead .arrow { color: var(--muted); width: 12px; transition: transform .15s; }
+  .group.open .ghead .arrow { transform: rotate(90deg); }
+  .ghead .name { font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ghead .n { color: var(--muted); font-size: 12px; }
+  .ghead button { padding: 4px 10px; font-size: 12px; }
+  .group.on .ghead button { background: var(--accent); }
+  .songs { display: none; border-top: 1px solid var(--line); }
+  .group.open .songs { display: block; }
+  .song { display: flex; align-items: center; gap: 8px; padding: 6px 10px; cursor: pointer; }
+  .song:hover { background: #232838; }
+  .song.on { background: #18243d; }
+  .song .play { width: 28px; height: 28px; padding: 0; border-radius: 50%; flex: none; font-size: 11px; }
+  .song .play.on { background: var(--accent); }
+  .song .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .song .check { color: var(--accent); font-weight: 700; visibility: hidden; }
+  .song.on .check { visibility: visible; }
+  .song.hide, .group.hide { display: none; }
+  .empty { color: var(--muted); text-align: center; padding: 24px 0; }
+
+  footer { display: flex; gap: 8px; justify-content: flex-end; padding: 10px 16px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<header>
+  <div class="controls">
+    <label class="switch"><input type="checkbox" id="on"><span class="track"></span><span data-s="musicOn">Activada</span></label>
+    <div class="vol"><span>🔈</span><input type="range" id="vol" min="0" max="1" step="0.05"><span>🔊</span></div>
+    <button id="next" data-s="next">Siguiente</button>
+  </div>
+  <div class="now" id="now"></div>
+</header>
+
+<div class="modes">
+  <button class="mode" data-mode="pack"><div class="t"><span class="i">🎨</span><span data-s="mPack"></span></div><div class="s" id="sPack"></div></button>
+  <button class="mode" data-mode="all"><div class="t"><span class="i">🔀</span><span data-s="mAll"></span></div><div class="s" id="sAll"></div></button>
+  <button class="mode" data-mode="list"><div class="t"><span class="i">📁</span><span data-s="mList"></span></div><div class="s" id="sList"></div></button>
+  <button class="mode" data-mode="song"><div class="t"><span class="i">🔁</span><span data-s="mSong"></span></div><div class="s" id="sSong"></div></button>
+</div>
+
+<div class="search"><input id="q" type="search" data-ph="search"></div>
+<main id="lib"></main>
+
+<footer>
+  <button id="folder" data-s="openFolder"></button>
+  <button id="close" data-s="close"></button>
+</footer>
+
+<script>
+  let t = {}, st = null;
+  const $ = id => document.getElementById(id);
+  const fmt = (s, v) => String(s || '').replace(/\{(\w+)\}/g, (_, k) => (k in v ? v[k] : ''));
+  const songsN = n => (n === 1 ? t.songs1 : fmt(t.songsN, { n }));
+  const open = new Set();          // listas desplegadas
+  const preview = new Audio();     // escuchar antes de elegir
+  let previewing = '';
+
+  function stopPreview() { preview.pause(); previewing = ''; markPreview(); }
+  function markPreview() {
+    for (const b of document.querySelectorAll('.play')) {
+      const on = b.dataset.path === previewing;
+      b.classList.toggle('on', on);
+      b.textContent = on ? '■' : '▶';
+      b.title = on ? t.stopListen : t.listen;
+    }
+  }
+  preview.addEventListener('ended', stopPreview);
+
+  function el(tag, cls, parent, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  function songRow(s, parent) {
+    const row = el('div', 'song' + (st.song === s.path ? ' on' : ''), parent);
+    row.dataset.search = s.label.toLowerCase();
+    const play = el('button', 'play', row, '▶');
+    play.dataset.path = s.path;
+    play.addEventListener('click', e => {
+      e.stopPropagation();
+      if (previewing === s.path) return stopPreview();
+      preview.src = s.url;
+      preview.volume = Math.max(0.15, st.volume);
+      preview.play().catch(() => {});
+      previewing = s.path;
+      markPreview();
+    });
+    el('span', 'label', row, s.label).title = s.label;
+    el('span', 'check', row, '✓');
+    row.addEventListener('click', () => overlayHost.setMusic('song', s.path));
+  }
+
+  function render() {
+    // Cabecera
+    $('on').checked = st.on;
+    if (document.activeElement !== $('vol')) $('vol').value = st.volume;
+    $('next').disabled = !(st.on && st.visible && st.count > 1);
+    // Modos
+    for (const b of document.querySelectorAll('.mode')) b.classList.toggle('on', b.dataset.mode === st.mode);
+    $('sPack').textContent = fmt(t.mPackSub, { theme: st.theme, n: st.packCount || 0 });
+    $('sAll').textContent = songsN(st.allCount);
+    const listName = st.list ? (st.lists.find(l => l.path === st.list) || {}).label : '';
+    $('sList').textContent = listName || t.pickBelow;
+    const songName = st.song ? [...st.lists.flatMap(l => l.songs), ...st.general].find(s => s.path === st.song) : null;
+    $('sSong').textContent = songName ? songName.label : t.pickBelow;
+
+    // Biblioteca
+    const lib = $('lib');
+    const scroll = lib.scrollTop;
+    lib.textContent = '';
+    const groups = st.lists.map(l => ({ ...l }));
+    if (st.general.length) groups.push({ path: '', label: t.looseSongs, songs: st.general });
+    if (!groups.length) el('div', 'empty', lib, t.noSongs);
+    for (const g of groups) {
+      const box = el('div', 'group' + (g.path && st.list === g.path ? ' on' : '') + (open.has(g.label) ? ' open' : ''), lib);
+      box.dataset.label = g.label;
+      const head = el('div', 'ghead', box);
+      el('span', 'arrow', head, '▸');
+      el('span', 'name', head, g.label);
+      el('span', 'n', head, songsN(g.songs.length));
+      if (g.path) {
+        const b = el('button', '', head, st.list === g.path ? '✓ ' + t.playingList : t.playList);
+        b.addEventListener('click', e => { e.stopPropagation(); overlayHost.setMusic('list', g.path); });
+      }
+      head.addEventListener('click', () => {
+        box.classList.toggle('open');
+        box.classList.contains('open') ? open.add(g.label) : open.delete(g.label);
+      });
+      const songs = el('div', 'songs', box);
+      for (const s of g.songs) songRow(s, songs);
+    }
+    lib.scrollTop = scroll;
+    markPreview();
+    filter();
+  }
+
+  // Buscador: muestra solo las canciones que coinciden y abre sus listas.
+  function filter() {
+    const q = $('q').value.trim().toLowerCase();
+    let any = false;
+    for (const g of document.querySelectorAll('.group')) {
+      let hits = 0;
+      for (const s of g.querySelectorAll('.song')) {
+        const hit = !q || s.dataset.search.includes(q) || g.dataset.label.toLowerCase().includes(q);
+        s.classList.toggle('hide', !hit);
+        if (hit) hits++;
+      }
+      g.classList.toggle('hide', !hits);
+      if (q) g.classList.toggle('open', hits > 0);
+      else g.classList.toggle('open', open.has(g.dataset.label));
+      if (hits) any = true;
+    }
+    let none = document.querySelector('.empty.search-none');
+    if (!any && q) { if (!none) el('div', 'empty search-none', $('lib'), t.noResults); }
+    else if (none) none.remove();
+  }
+
+  async function refresh() {
+    st = await overlayHost.musicState();
+    // La primera vez, abrimos la lista que está sonando (o la primera).
+    if (!refresh.done) {
+      refresh.done = true;
+      const cur = st.list || (st.song && (st.lists.find(l => l.songs.some(s => s.path === st.song)) || {}).path);
+      const first = st.lists.find(l => l.path === cur) || st.lists[0];
+      if (first) open.add(first.label);
+    }
+    render();
+    updateNow();
+  }
+  async function updateNow() {
+    if (!st) return;
+    const playing = await overlayHost.musicPlaying();
+    $('now').innerHTML = '';
+    if (!st.on) $('now').textContent = t.musicOff;
+    else if (playing) { $('now').append(t.nowPlaying + ': '); el('b', '', $('now'), playing); }
+    else $('now').textContent = t.playsInChampSelect + ' · ' + st.info;
+  }
+
+  // Eventos
+  $('on').addEventListener('change', e => overlayHost.setMusicOn(e.target.checked));
+  $('vol').addEventListener('input', e => { overlayHost.setMusicVolume(+e.target.value); preview.volume = Math.max(0.15, +e.target.value); });
+  $('next').addEventListener('click', () => { overlayHost.musicNext(); setTimeout(updateNow, 400); });
+  for (const b of document.querySelectorAll('.mode')) {
+    b.addEventListener('click', () => {
+      const m = b.dataset.mode;
+      if (m === 'pack' || m === 'all') return overlayHost.setMusic(m);
+      // Lista / canción: si ya hay una elegida antes, la recuperamos; si no, hay que elegirla abajo.
+      if (m === 'list' && st.lists[0]) {
+        const g = document.querySelector('.group'); if (g) { g.classList.add('open'); open.add(g.dataset.label); g.scrollIntoView({ behavior: 'smooth' }); }
+      }
+      if (m === 'song') $('q').focus();
+    });
+  }
+  $('q').addEventListener('input', filter);
+  $('folder').addEventListener('click', () => overlayHost.openMusicFolder());
+  $('close').addEventListener('click', () => window.close());
+  addEventListener('beforeunload', stopPreview);
+  overlayHost.onMusicChanged(refresh);
+  setInterval(updateNow, 2000);
+
+  overlayHost.getStrings().then(s => {
+    t = s;
+    if (t.lang) document.documentElement.lang = t.lang;
+    document.title = t.musicWinTitle;
+    for (const e of document.querySelectorAll('[data-s]')) e.textContent = t[e.dataset.s];
+    for (const e of document.querySelectorAll('[data-ph]')) e.placeholder = t[e.dataset.ph];
+    refresh();
+  });
+</script>
+</body>
+</html>

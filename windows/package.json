@@ -1,0 +1,17 @@
+{
+  "name": "draft-overlay",
+  "productName": "DraftOverlay",
+  "version": "1.0.0",
+  "description": "Overlay de selección de campeones para League of Legends",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "demo": "electron . --demo",
+    "package": "electron-packager . DraftOverlay --platform=win32 --arch=x64 --asar --out=out --overwrite"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.6.1"
+  }
+}
