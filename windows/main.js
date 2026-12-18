@@ -63,11 +63,14 @@ function saveSettings() {
 
 // ---------- API local del cliente de LoL ----------
 let creds = null;
-let skipLockfile = false;
+// Lockfiles que resultaron obsoletos (el cliente no respondía con sus datos).
+const badLockfiles = new Set();
 
-const run = (cmd, args) => new Promise(resolve =>
-  execFile(cmd, args, { windowsHide: true, timeout: 6000, maxBuffer: 16 << 20 },
-    (err, out) => resolve(err ? '' : String(out))));
+// Devuelve la salida aunque el comando falle o se corte por tiempo: lo que haya
+// llegado a escribir puede servirnos igual.
+const run = (cmd, args, timeout = 6000) => new Promise(resolve =>
+  execFile(cmd, args, { windowsHide: true, timeout, maxBuffer: 16 << 20 },
+    (_err, out) => resolve(String(out || ''))));
 
 function parseArgs(text) {
   const token = /--remoting-auth-token=([^\s"]+)/.exec(text);
@@ -75,12 +78,24 @@ function parseArgs(text) {
   return token && port ? { port: Number(port[1]), token: token[1] } : null;
 }
 function parseLockfile(file) {
+  if (badLockfiles.has(file.toLowerCase())) return null;
   try {
-    const p = fs.readFileSync(file, 'utf8').split(':');
-    if (p.length >= 4 && Number(p[2])) return { port: Number(p[2]), token: p[3] };
+    const p = fs.readFileSync(file, 'utf8').trim().split(':');
+    if (p.length >= 4 && Number(p[2])) return { port: Number(p[2]), token: p[3], lockfile: file };
   } catch {}
   return null;
 }
+
+// Carpetas de instalación habituales: la de Riot y las del cliente de Tencent (China),
+// que guarda el lockfile en ...\英雄联盟\LeagueClient.
+const INSTALL_DIRS = [
+  'Riot Games\\League of Legends',
+  'WeGameApps\\英雄联盟\\LeagueClient',
+  '腾讯游戏\\英雄联盟\\LeagueClient',
+  '英雄联盟\\LeagueClient',
+  'Program Files\\腾讯游戏\\英雄联盟\\LeagueClient',
+  'Program Files (x86)\\腾讯游戏\\英雄联盟\\LeagueClient',
+];
 
 async function findCredentials() {
   if (!WIN) { // macOS/Linux: solo para desarrollo
@@ -89,17 +104,72 @@ async function findCredentials() {
     return null;
   }
   const tasks = await run('tasklist.exe', ['/FI', 'IMAGENAME eq LeagueClientUx.exe', '/NH']);
-  if (!/LeagueClientUx/i.test(tasks)) { skipLockfile = false; return null; }
-  if (!skipLockfile) {
-    for (const drive of 'CDEFG') {
-      const c = parseLockfile(`${drive}:\\Riot Games\\League of Legends\\lockfile`);
-      if (c) return Object.assign(c, { fromLockfile: true });
+  if (!/LeagueClientUx/i.test(tasks)) { badLockfiles.clear(); clientNoAccess = false; return null; }
+  for (const drive of 'CDEFGH') {
+    for (const dir of INSTALL_DIRS) {
+      const c = parseLockfile(`${drive}:\\${dir}\\lockfile`);
+      if (c) { clientNoAccess = false; return c; }
     }
   }
-  // Instalación en otra ruta: leemos puerto y token de los argumentos del proceso.
-  const out = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
-    "Get-CimInstance Win32_Process -Filter \"Name='LeagueClientUx.exe'\" | Select-Object -ExpandProperty CommandLine"]);
-  return parseArgs(out);
+  // Instalación en otra ruta: leemos puerto y token de los argumentos del proceso. Si el
+  // cliente corre como administrador (el de Tencent lo hace) Windows no nos deja leerlos;
+  // pero la ruta del ejecutable sí se puede consultar, y el lockfile está en esa carpeta.
+  const out = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', FIND_CLIENT_PS], 20000);
+  const c = parseArgs(out);
+  if (c) { clientNoAccess = false; return c; }
+  const tried = [];
+  for (const line of out.split(/\r?\n/)) {
+    if (!line.startsWith('PATH64:')) continue;
+    // La ruta viene en base64 (UTF-16) para que los caracteres chinos lleguen intactos.
+    const exe = Buffer.from(line.slice(7).trim(), 'base64').toString('utf16le');
+    const file = path.join(path.dirname(exe), 'lockfile');
+    tried.push(file);
+    const lf = parseLockfile(file);
+    if (lf) { clientNoAccess = false; return lf; }
+  }
+  clientNoAccess = !isAdmin; // el cliente está abierto pero no podemos leer sus datos
+  logSearchFailure(out, tried);
+  badLockfiles.clear(); // a la próxima vuelta se reintenta todo
+  return null;
+}
+
+// Deja en la carpeta de datos de la app un pequeño informe de por qué no se pudo conectar
+// (sin el token), para poder diagnosticar instalaciones que no tenemos a mano.
+let lastSearchLog = '';
+function logSearchFailure(psOut, tried) {
+  const text = [
+    `admin: ${isAdmin}`,
+    `powershell: ${psOut.replace(/(auth-token=)[^\s"]+/g, '$1***').trim().slice(0, 4000) || '(sin salida)'}`,
+    ...tried.map(f => `lockfile: ${f} -> ${fs.existsSync(f) ? (badLockfiles.has(f.toLowerCase()) ? 'no responde' : 'ilegible') : 'no existe'}`),
+  ].join('\r\n');
+  if (text === lastSearchLog) return;
+  lastSearchLog = text;
+  try { fs.writeFileSync(path.join(app.getPath('userData'), 'client-search.log'), `${new Date().toISOString()}\r\n${text}\r\n`); } catch {}
+}
+const FIND_CLIENT_PS = [
+  "Get-CimInstance Win32_Process -Filter \"Name='LeagueClientUx.exe'\" -ErrorAction SilentlyContinue | ForEach-Object { $_.CommandLine }",
+  "Add-Type -Namespace DO -Name K -MemberDefinition '[DllImport(\"kernel32.dll\")] public static extern IntPtr OpenProcess(int a, bool b, int p); [DllImport(\"kernel32.dll\", CharSet = CharSet.Unicode)] public static extern bool QueryFullProcessImageName(IntPtr h, int f, System.Text.StringBuilder s, ref int n); [DllImport(\"kernel32.dll\")] public static extern bool CloseHandle(IntPtr h);'",
+  'Get-Process LeagueClientUx, LeagueClient -ErrorAction SilentlyContinue | ForEach-Object {',
+  '  $h = [DO.K]::OpenProcess(0x1000, $false, $_.Id)', // PROCESS_QUERY_LIMITED_INFORMATION
+  '  if ($h -ne [IntPtr]::Zero) { $sb = New-Object Text.StringBuilder 1024; $n = 1024',
+  '    if ([DO.K]::QueryFullProcessImageName($h, 0, $sb, [ref]$n)) { "PATH64:" + [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($sb.ToString())) }',
+  '    [void][DO.K]::CloseHandle($h) } }',
+].join('\n');
+
+// ¿Corremos como administrador? (`net session` solo funciona elevado)
+let isAdmin = false;
+let clientNoAccess = false;
+if (WIN) execFile('net.exe', ['session'], { windowsHide: true }, err => { isAdmin = !err; });
+
+// Reabre la app como administrador (UAC). Soltamos el bloqueo de instancia única para que
+// la nueva pueda arrancar; si el usuario cancela, lo recuperamos y seguimos como antes.
+function relaunchAsAdmin() {
+  app.releaseSingleInstanceLock();
+  const args = process.argv.slice(1).filter(a => a !== '--demo');
+  const argList = args.length ? ` -ArgumentList '${args.map(a => a.replace(/'/g, "''")).join("','")}'` : '';
+  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+    `Start-Process -FilePath '${process.execPath.replace(/'/g, "''")}'${argList} -Verb RunAs`],
+    { windowsHide: true }, err => { if (err) app.requestSingleInstanceLock(); else app.quit(); });
 }
 
 function lcuGet(urlPath) {
@@ -187,12 +257,12 @@ async function pollLoop() {
     if (!creds) {
       creds = await findCredentials();
       if (demo) continue;
-      if (!creds) { setStatus('searching'); hideOverlay(); await pause(3000); continue; }
+      if (!creds) { setStatus(clientNoAccess ? 'noAccess' : 'searching'); hideOverlay(); await pause(3000); continue; }
     }
     const phase = await lcuGet('/lol-gameflow/v1/gameflow-phase');
     if (demo) continue;
     if (!phase) {
-      if (creds.fromLockfile) skipLockfile = true; // lockfile obsoleto: probar por proceso
+      if (creds.lockfile) badLockfiles.add(creds.lockfile.toLowerCase()); // lockfile obsoleto: probar otra vía
       creds = null;
       closeSocket();
       gamePatch = ''; // el cliente se cerró: puede volver actualizado
@@ -456,6 +526,7 @@ function rebuildMenu() {
   };
   const template = [
     { label: demo ? T('demoRunning') : statusLabel(), enabled: false },
+    ...(!demo && status.key === 'noAccess' ? [{ label: T('runAsAdmin'), click: relaunchAsAdmin }] : []),
     { type: 'separator' },
     { label: demo ? T('stopDemo') : T('viewDemo'), click: toggleDemo },
     { type: 'separator' },

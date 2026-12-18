@@ -1,7 +1,7 @@
 {
   "name": "draft-overlay",
   "productName": "DraftOverlay",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Overlay de selección de campeones para League of Legends",
   "main": "main.js",
   "private": true,

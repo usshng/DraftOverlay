@@ -6,6 +6,7 @@
 const STRINGS = {
   es: {
     searching: 'Buscando el cliente de LoL…', champSelect: 'En selección de campeones', polling: ' (sondeo)',
+    noAccess: 'El cliente está abierto pero no deja leer sus datos', runAsAdmin: 'Reiniciar como administrador',
     waiting: 'Cliente conectado · esperando selección', booting: 'Cliente arrancando…',
     demoRunning: 'Demo en marcha', viewDemo: 'Ver demo', stopDemo: 'Parar demo',
     theme: 'Tema', classic: 'Clásico', openPackFull: 'Abrir paquete de {theme} (música y logo)',
@@ -40,6 +41,7 @@ const STRINGS = {
   },
   en: {
     searching: 'Looking for the LoL client…', champSelect: 'In champion select', polling: ' (polling)',
+    noAccess: 'The client is open but won\'t share its data', runAsAdmin: 'Restart as administrator',
     waiting: 'Client connected · waiting for champ select', booting: 'Client starting…',
     demoRunning: 'Demo running', viewDemo: 'Show demo', stopDemo: 'Stop demo',
     theme: 'Theme', classic: 'Classic', openPackFull: 'Open {theme} pack (music and logo)',
@@ -74,6 +76,7 @@ const STRINGS = {
   },
   ko: {
     searching: 'LoL 클라이언트를 찾는 중…', champSelect: '챔피언 선택 중', polling: ' (폴링)',
+    noAccess: '클라이언트가 열려 있지만 데이터를 읽을 수 없습니다', runAsAdmin: '관리자 권한으로 다시 시작',
     waiting: '클라이언트 연결됨 · 챔피언 선택 대기 중', booting: '클라이언트 시작 중…',
     demoRunning: '데모 실행 중', viewDemo: '데모 보기', stopDemo: '데모 중지',
     theme: '테마', classic: '클래식', openPackFull: '{theme} 팩 열기 (음악 및 로고)',
@@ -102,6 +105,7 @@ const STRINGS = {
   },
   'zh-CN': {
     searching: '正在寻找英雄联盟客户端…', champSelect: '英雄选择中', polling: '（轮询）',
+    noAccess: '客户端已打开，但无法读取数据', runAsAdmin: '以管理员身份重新启动',
     waiting: '客户端已连接 · 等待英雄选择', booting: '客户端启动中…',
     demoRunning: '演示进行中', viewDemo: '观看演示', stopDemo: '停止演示',
     theme: '主题', classic: '经典', openPackFull: '打开 {theme} 资源包（音乐和标志）',
@@ -130,6 +134,7 @@ const STRINGS = {
   },
   'zh-TW': {
     searching: '正在尋找英雄聯盟用戶端…', champSelect: '選角中', polling: '（輪詢）',
+    noAccess: '用戶端已開啟，但無法讀取資料', runAsAdmin: '以系統管理員身分重新啟動',
     waiting: '用戶端已連線 · 等待選角', booting: '用戶端啟動中…',
     demoRunning: '示範進行中', viewDemo: '觀看示範', stopDemo: '停止示範',
     theme: '主題', classic: '經典', openPackFull: '開啟 {theme} 資源包（音樂與標誌）',
@@ -158,6 +163,7 @@ const STRINGS = {
   },
   ja: {
     searching: 'LoLクライアントを検索中…', champSelect: 'チャンピオン選択中', polling: '（ポーリング）',
+    noAccess: 'クライアントは起動していますがデータを読み取れません', runAsAdmin: '管理者として再起動',
     waiting: 'クライアント接続済み · チャンピオン選択待ち', booting: 'クライアント起動中…',
     demoRunning: 'デモ再生中', viewDemo: 'デモを見る', stopDemo: 'デモを停止',
     theme: 'テーマ', classic: 'クラシック', openPackFull: '{theme} パックを開く（音楽とロゴ）',
@@ -186,6 +192,7 @@ const STRINGS = {
   },
   fr: {
     searching: 'Recherche du client LoL…', champSelect: 'En sélection des champions', polling: ' (interrogation)',
+    noAccess: 'Le client est ouvert mais ses données sont inaccessibles', runAsAdmin: 'Redémarrer en administrateur',
     waiting: 'Client connecté · en attente de la sélection', booting: 'Démarrage du client…',
     demoRunning: 'Démo en cours', viewDemo: 'Voir la démo', stopDemo: 'Arrêter la démo',
     theme: 'Thème', classic: 'Classique', openPackFull: 'Ouvrir le pack {theme} (musique et logo)',
@@ -214,6 +221,7 @@ const STRINGS = {
   },
   de: {
     searching: 'Suche LoL-Client…', champSelect: 'In der Championauswahl', polling: ' (Abfrage)',
+    noAccess: 'Der Client ist offen, aber seine Daten sind nicht lesbar', runAsAdmin: 'Als Administrator neu starten',
     waiting: 'Client verbunden · warte auf Championauswahl', booting: 'Client startet…',
     demoRunning: 'Demo läuft', viewDemo: 'Demo ansehen', stopDemo: 'Demo beenden',
     theme: 'Design', classic: 'Klassisch', openPackFull: '{theme}-Paket öffnen (Musik und Logo)',
@@ -242,6 +250,7 @@ const STRINGS = {
   },
   it: {
     searching: 'Ricerca del client di LoL…', champSelect: 'Nella selezione dei campioni', polling: ' (interrogazione)',
+    noAccess: 'Il client è aperto ma i suoi dati non sono leggibili', runAsAdmin: 'Riavvia come amministratore',
     waiting: 'Client connesso · in attesa della selezione', booting: 'Avvio del client…',
     demoRunning: 'Demo in corso', viewDemo: 'Guarda la demo', stopDemo: 'Ferma la demo',
     theme: 'Tema', classic: 'Classico', openPackFull: 'Apri il pacchetto {theme} (musica e logo)',
@@ -270,6 +279,7 @@ const STRINGS = {
   },
   pt: {
     searching: 'Procurando o cliente do LoL…', champSelect: 'Na seleção de campeões', polling: ' (consulta)',
+    noAccess: 'O cliente está aberto, mas não dá para ler os dados', runAsAdmin: 'Reiniciar como administrador',
     waiting: 'Cliente conectado · aguardando a seleção', booting: 'Iniciando o cliente…',
     demoRunning: 'Demo em andamento', viewDemo: 'Ver demo', stopDemo: 'Parar demo',
     theme: 'Tema', classic: 'Clássico', openPackFull: 'Abrir pacote {theme} (música e logo)',
@@ -298,6 +308,7 @@ const STRINGS = {
   },
   ru: {
     searching: 'Поиск клиента LoL…', champSelect: 'Выбор чемпионов', polling: ' (опрос)',
+    noAccess: 'Клиент открыт, но его данные недоступны', runAsAdmin: 'Перезапустить от имени администратора',
     waiting: 'Клиент подключён · ожидание выбора чемпионов', booting: 'Запуск клиента…',
     demoRunning: 'Идёт демо', viewDemo: 'Показать демо', stopDemo: 'Остановить демо',
     theme: 'Тема', classic: 'Классика', openPackFull: 'Открыть пакет {theme} (музыка и логотип)',
@@ -326,6 +337,7 @@ const STRINGS = {
   },
   tr: {
     searching: 'LoL istemcisi aranıyor…', champSelect: 'Şampiyon seçiminde', polling: ' (yoklama)',
+    noAccess: 'İstemci açık ama verileri okunamıyor', runAsAdmin: 'Yönetici olarak yeniden başlat',
     waiting: 'İstemci bağlı · şampiyon seçimi bekleniyor', booting: 'İstemci başlatılıyor…',
     demoRunning: 'Demo oynatılıyor', viewDemo: 'Demoyu izle', stopDemo: 'Demoyu durdur',
     theme: 'Tema', classic: 'Klasik', openPackFull: '{theme} paketini aç (müzik ve logo)',
@@ -354,6 +366,7 @@ const STRINGS = {
   },
   pl: {
     searching: 'Szukanie klienta LoL…', champSelect: 'Wybór bohaterów', polling: ' (odpytywanie)',
+    noAccess: 'Klient jest otwarty, ale nie można odczytać jego danych', runAsAdmin: 'Uruchom ponownie jako administrator',
     waiting: 'Klient połączony · czekam na wybór bohaterów', booting: 'Uruchamianie klienta…',
     demoRunning: 'Trwa demo', viewDemo: 'Pokaż demo', stopDemo: 'Zatrzymaj demo',
     theme: 'Motyw', classic: 'Klasyczny', openPackFull: 'Otwórz pakiet {theme} (muzyka i logo)',
